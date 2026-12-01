@@ -5,7 +5,7 @@ use std::collections::HashMap;
 /// If `most_common` is `true`, ranks the most frequent IDs first; otherwise,
 /// ranks the least frequent IDs first.
 fn algorithm(most_common: bool, n: usize) {
-    let input = include_str!("input.txt");
+    let input = include_str!("../../../inputs/p1.txt");
     let mut counts: HashMap<&str, usize> = HashMap::new();
 
     for id in input.lines() {
