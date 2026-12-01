@@ -12,6 +12,7 @@ def algorithm(most_common: bool, n: int) -> list[int]:
     Returns:
         The product of the top `n` most or least common elements as integers.
     """
+    # Count the occurrences of each element in the input file
     count_dict: Counter[str] = Counter()
     with Path(__file__).with_name("input.txt").open(encoding="utf-8") as input_file:
         for row in input_file:
@@ -20,8 +21,10 @@ def algorithm(most_common: bool, n: int) -> list[int]:
             else:
                 count_dict[row.rstrip("\n")] -= 1
 
+    # Gets the top `n` most common elements (or least common if `most_common` is False)
     top_ids = [row_id for row_id, _ in count_dict.most_common(n)]
 
+    # Perform multiplication of the top `n` elements
     sol = 1
     for id in top_ids:
         sol *= int(id)
