@@ -1,0 +1,8 @@
+[package]
+name = "aoc-2026"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "sol1"
+path = "src/p1/sol1.rs"
