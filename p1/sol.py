@@ -1,0 +1,32 @@
+from collections import Counter
+from pathlib import Path
+
+
+def algorithm(most_common: bool, n: int) -> list[int]:
+    """Algorithm for problem 1 of AOC26 (https://adventofcode.com/2026/day/1).
+
+    Args:
+        most_common: Whether to consider the most common elements (True) or the least common elements (False).
+        n: The number of top elements to consider.
+
+    Returns:
+        The product of the top `n` most or least common elements as integers.
+    """
+    count_dict: Counter[str] = Counter()
+    with Path(__file__).with_name("input.txt").open(encoding="utf-8") as input_file:
+        for row in input_file:
+            if most_common:
+                count_dict[row.rstrip("\n")] += 1
+            else:
+                count_dict[row.rstrip("\n")] -= 1
+
+    top_ids = [row_id for row_id, _ in count_dict.most_common(n)]
+
+    sol = 1
+    for id in top_ids:
+        sol *= int(id)
+
+    return sol
+
+
+print(algorithm(True, 3))
