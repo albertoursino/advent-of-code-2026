@@ -8,5 +8,5 @@ name = "sol1"
 path = "src/sol1.rs"
 
 [[bin]]
-name = "sol1"
+name = "sol2"
 path = "src/sol2.rs"
