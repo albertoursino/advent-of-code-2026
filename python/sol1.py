@@ -33,4 +33,4 @@ def algorithm(most_common: bool, n: int) -> list[int]:
     return sol
 
 
-print(algorithm(True, 3))
+print(algorithm(False, 3))
