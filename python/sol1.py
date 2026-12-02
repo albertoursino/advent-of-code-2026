@@ -14,7 +14,7 @@ def algorithm(most_common: bool, n: int) -> list[int]:
     """
     # Count the occurrences of each element in the input file
     count_dict: Counter[str] = Counter()
-    input_path = Path(__file__).resolve().parents[2] / "inputs" / "p1.txt"
+    input_path = Path(__file__).resolve().parents[1] / "inputs" / "p1.txt"
     with input_path.open(encoding="utf-8") as input_file:
         for row in input_file:
             if most_common:

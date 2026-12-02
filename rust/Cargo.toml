@@ -5,4 +5,8 @@ edition = "2024"
 
 [[bin]]
 name = "sol1"
-path = "src/p1/sol1.rs"
+path = "src/sol1.rs"
+
+[[bin]]
+name = "sol1"
+path = "src/sol2.rs"
