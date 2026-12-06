@@ -1,5 +1,4 @@
 from pathlib import Path
-from itertools import permutations, product
 
 
 def change_num(num: int, btn: str) -> int:
