@@ -7,31 +7,7 @@ CONNECTIONS: dict[str, set[str]] = {}
 COORDINATES: dict[str, set[str]] = {}
 
 
-def create_connections(instructions: list[str]) -> dict[int, set[int]]:
-    connections: dict[int, set[int]] = {}
-    for i in instructions:
-        main = int(i[: i.index("-")])
-        others = {int(x) for x in i[i.index("-") + 1 :].split(",")}
-        if main not in connections:
-            connections[main] = others
-        else:
-            connections[main] = connections[main].union(others)
-        for o in others:
-            if o in connections:
-                connections[o].add(main)
-            else:
-                connections[o] = {main}
-    return connections
-
-
-def get_next_point(point: int, prev_point: int) -> int:
-    neighbors = CONNECTIONS[point].copy()
-    neighbors.remove(prev_point)
-    for n in neighbors:
-        next_point_neighbors = CONNECTIONS[n].copy()
-        next_point_neighbors.remove(point)
-        if len(next_point_neighbors.intersection(CONNECTIONS[prev_point])) == 0:
-            return n
+# --- PART 1 ---
 
 
 def is_center(point: int, expected_jumps: int) -> bool:
@@ -70,6 +46,9 @@ def is_center(point: int, expected_jumps: int) -> bool:
         jumps += 1
 
     return False
+
+
+# --- PART 2 ---
 
 
 def find_path(p1: int, p2: int) -> list[int]:
@@ -203,6 +182,37 @@ def generate_coordinates() -> dict[tuple[int, int]]:
             missing_coordinates.add(e)
 
     return COORDINATES
+
+
+# --- SHARED ---
+
+
+def get_next_point(point: int, prev_point: int) -> int:
+    """Get point after `point` -> `prev_point` (on the same axis)."""
+    neighbors = CONNECTIONS[point].copy()
+    neighbors.remove(prev_point)
+    for n in neighbors:
+        next_point_neighbors = CONNECTIONS[n].copy()
+        next_point_neighbors.remove(point)
+        if len(next_point_neighbors.intersection(CONNECTIONS[prev_point])) == 0:
+            return n
+
+
+def create_connections(instructions: list[str]) -> dict[int, set[int]]:
+    connections: dict[int, set[int]] = {}
+    for i in instructions:
+        main = int(i[: i.index("-")])
+        others = {int(x) for x in i[i.index("-") + 1 :].split(",")}
+        if main not in connections:
+            connections[main] = others
+        else:
+            connections[main] = connections[main].union(others)
+        for o in others:
+            if o in connections:
+                connections[o].add(main)
+            else:
+                connections[o] = {main}
+    return connections
 
 
 def algorithm(part: Literal[1, 2]) -> int:
