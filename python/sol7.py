@@ -2,17 +2,21 @@ from pathlib import Path
 
 from pulp import LpMinimize, LpProblem, LpVariable
 
-INSTRUCTIONS = []
+INSTRUCTIONS: list[str] = []
 
 
 def get_relative_coordinates(instr: str) -> tuple[int, int]:
+    """Return the offset within an instruction.
+
+    Example: ``MDP is -167,-56 from FRTTS`` -> ``(-167,-56)``.
+    """
     if "from" not in instr:
         raise ValueError
     return (int(instr.split(",")[0].split(" ")[-1]), int(instr.split(",")[1].split(" ")[0]))
 
 
 def get_variables(instr: str) -> list[str]:
-    """Get variables in an instruction in order of appearance."""
+    """Return variables within an instruction in order of appearance."""
     if "is at" in instr:
         return [instr.split(" ")[0]]
     elif "from" in instr:
@@ -22,6 +26,7 @@ def get_variables(instr: str) -> list[str]:
 
 
 def get_related_instructions(name: str) -> list[str]:
+    """Get all instructions connected to the variable ``name``."""
     instrs = set()
     nodes_to_check: set = {name}
     visited: set = {name}
@@ -39,7 +44,7 @@ def get_related_instructions(name: str) -> list[str]:
 
 
 def get_coordinates(name: str) -> tuple[float, float]:
-    """Solve the related equations without requiring integer coordinates."""
+    """Get coordinates of the variable ``name`` using linear programming."""
     problem = LpProblem("FindCoordinates", LpMinimize)
     variables: dict[str, tuple[LpVariable, LpVariable]] = {}
 
@@ -57,20 +62,20 @@ def get_coordinates(name: str) -> tuple[float, float]:
     related_instructions = get_related_instructions(name)
     for i in related_instructions:
         vars = get_variables(i)
-        if len(vars) == 1:
+        if len(vars) == 1:  # Example: TQRJF is at 12735,19762
             v = vars[0]
             (x, y) = get_with_set(v)
             coo = i.split(" ")[-1].split(",")
             problem += x == int(coo[0])
             problem += y == int(coo[1])
-        elif len(vars) == 2:
+        elif len(vars) == 2:  # Example: FQQBB is +6,+236 from WK
             v1, v2 = vars[0], vars[1]
             (x1, y1) = get_with_set(v1)
             (x2, y2) = get_with_set(v2)
             dx, dy = get_relative_coordinates(i)
             problem += x1 == x2 + dx
             problem += y1 == y2 + dy
-        elif len(vars) == 3:
+        elif len(vars) == 3:  # Example: NRJSFT is between VQRT and BBGMG
             v1, v2, v3 = vars[0], vars[1], vars[2]
             (x1, y1) = get_with_set(v1)
             (x2, y2) = get_with_set(v2)
