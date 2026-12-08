@@ -52,8 +52,8 @@ def get_coordinates(name: str) -> tuple[float, float]:
         """Get or create a node's coordinate variables in this problem."""
         if name not in variables:
             variables[name] = (
-                problem.add_variable(f"{name}_x", cat="Continuous"),
-                problem.add_variable(f"{name}_y", cat="Continuous"),
+                problem.add_variable(f"{name}_x", cat="Integer"),
+                problem.add_variable(f"{name}_y", cat="Integer"),
             )
         return variables[name]
 
