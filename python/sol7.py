@@ -52,8 +52,8 @@ def get_coordinates(name: str) -> tuple[float, float]:
         """Get or create a node's coordinate variables in this problem."""
         if name not in variables:
             variables[name] = (
-                problem.add_variable(f"{name}_x", cat="Integer"),
-                problem.add_variable(f"{name}_y", cat="Integer"),
+                problem.add_variable(f"{name}_x", cat="Continuos"),
+                problem.add_variable(f"{name}_y", cat="Continuos"),
             )
         return variables[name]
 
@@ -95,7 +95,7 @@ def get_coordinates(name: str) -> tuple[float, float]:
     return int(solved_x), int(solved_y)
 
 
-def algorithm():
+def algorithm(root: str) -> tuple[int, int]:
     """Algorithm for problem 7 of AOC26 (https://adventofcode.com/2026/day/7)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p7.txt"
     global INSTRUCTIONS
@@ -103,8 +103,8 @@ def algorithm():
     with input_path.open(encoding="utf-8") as input_file:
         INSTRUCTIONS = input_file.read().split("\n")
 
-    return get_coordinates("SHOVEL")
+    return get_coordinates(root)
 
 
-sol = algorithm()
+sol = algorithm("X")
 print(f"{sol[0]},{sol[1]}")
