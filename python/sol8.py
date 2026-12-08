@@ -1,19 +1,27 @@
+from math import floor, sqrt
 from pathlib import Path
 
-C = 0
+C = 100000000000000
 
 
-def get_password(seed: str, start_idx: int, pass_len: int) -> str:
-    password = [s for s in seed]
-    i = 0
-    # print(f"Seed: {password}")
-    while len(password) < C + start_idx + pass_len:
-        extension = reversed(password[i : 2 * i + 1])
-        password.extend(extension)
-        # print(f"Updated password: {password} ({len(password)=})")
-        i += 1
+def find_first_pos(step: int, seed_len: int) -> int:
+    return int(step * (step - 1) / 2) + seed_len
 
-    return "".join(password[C + start_idx - 1 : C + start_idx + pass_len - 1])
+
+def find_m(index: int, seed_len: int) -> int:
+    return floor((1 + sqrt(1 + 4 * (2 * index - 2 * seed_len))) / 2)
+
+
+def find_char_at(index: int, seed: str) -> str:
+    if index < len(seed):
+        return seed[index]
+
+    m = find_m(index, len(seed))
+    first_pos = find_first_pos(m, len(seed))
+
+    k = index - first_pos
+
+    return find_char_at(2 * m - k - 2, seed)
 
 
 def algorithm():
@@ -24,10 +32,14 @@ def algorithm():
         inputs = input_file.read().split("\n")
 
     seed = inputs[0].split(" ")[1]
-    start_idx = int(inputs[1].split(" ")[-1])
+    start_idx = int(inputs[1].split(" ")[-1]) + C
     pass_len = int(inputs[2].split(" ")[-1])
 
-    return get_password(seed, start_idx, pass_len)
+    password = ""
+    for i in range(start_idx - 1, start_idx - 1 + pass_len):
+        password += find_char_at(i, seed)
+
+    return password
 
 
 print(algorithm())
