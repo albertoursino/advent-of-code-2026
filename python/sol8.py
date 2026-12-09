@@ -4,11 +4,14 @@ from pathlib import Path
 C = 100000000000000
 
 
-def find_first_pos(step: int, seed_len: int) -> int:
-    return int(step * (step - 1) / 2) + seed_len
+def find_first_pos(block_idx: int, seed_len: int) -> int:
+    return int(block_idx * (block_idx - 1) / 2) + seed_len
 
 
-def find_m(index: int, seed_len: int) -> int:
+def find_block_idx(index: int, seed_len: int) -> int:
+    """Seed block is at index 0."""
+    if index < seed_len:
+        return 0
     return floor((1 + sqrt(1 + 4 * (2 * index - 2 * seed_len))) / 2)
 
 
@@ -16,12 +19,18 @@ def find_char_at(index: int, seed: str) -> str:
     if index < len(seed):
         return seed[index]
 
-    m = find_m(index, len(seed))
-    first_pos = find_first_pos(m, len(seed))
+    block_idx = find_block_idx(index, len(seed))
+    first_pos = find_first_pos(block_idx, len(seed))
 
     k = index - first_pos
 
-    return find_char_at(2 * m - k - 2, seed)
+    # block_idx == length of the copying block == m
+    # the start idx of the block from where "index" got copied is at m - 1
+    # since it was reversed we have to start from the end -> add additional m - 1 (remember m is also the length of the block)
+    # k is just the offset
+    new_idx = (block_idx - 1) + (block_idx - 1) - k
+
+    return find_char_at(new_idx, seed)
 
 
 def algorithm():
