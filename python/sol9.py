@@ -79,7 +79,6 @@ def get_loop_length(coo: tuple[int, int], grid: dict[tuple[int, int], set[str]])
     l = 1
     visited = {coo}
     while True:
-        # print(f"{actual_coo} -> {next_coo}")
         if next_coo == coo:
             return l
         if next_coo in visited:
@@ -95,7 +94,6 @@ def get_loop_length(coo: tuple[int, int], grid: dict[tuple[int, int], set[str]])
 
 
 def check_loop_length(l: int, grid: dict[tuple[int, int], set[str]]):
-    # print(f"l: {l} == {len(grid) - ht}?")
     return l == len(grid) - HT
 
 
@@ -240,11 +238,7 @@ def write_grid(grid: dict[tuple[int, int], set[str]]) -> None:
     Path("p9-debug.txt").write_text("\n".join(rows) + "\n", encoding="utf-8")
 
 
-def remove_bad_guess(
-    grid: dict[tuple[int, int], set[str]],
-    coo: tuple[int, int],
-    guess: str,
-) -> None:
+def remove_bad_guess(grid: dict[tuple[int, int], set[str]], coo: tuple[int, int], guess: str) -> None:
     """Remove a rejected candidate and fail if none remain for the cell."""
     possibilities = grid[coo]
     possibilities.remove(guess)
@@ -253,14 +247,6 @@ def remove_bad_guess(
 
 
 def count_dots(grid: dict[tuple[int, int], set[str]]) -> int:
-    """Count cells that `write_grid` displays as dots.
-
-    Args:
-        grid: Grid mapping coordinates to their possible pipe values.
-
-    Returns:
-        The number of ambiguous cells and literal dot cells.
-    """
     return sum(1 for possibilities in grid.values() if len(possibilities) > 1 or "." in possibilities)
 
 
@@ -304,54 +290,45 @@ def algorithm():
     grid = update_till_stable(grid)
 
     dots = count_dots(grid)
+
     with tqdm.tqdm(total=dots, desc="Resolving grid", unit="dot") as progress:
         while dots > 0:
             previous_dots = dots
             removed = False
-            candidates = [(t, v) for t, v in grid.items() if len(v) == 2]
 
-            for t, v in candidates:
+            candidates = [t for t, v in grid.items() if len(v) == 2]
+
+            for t in candidates:
+                v = grid[t]
                 for possible_bad_guess in v.copy():
                     temp_grid = {coo: possibilities.copy() for coo, possibilities in grid.items()}
 
-                    # print(f"Guessed {possible_bad_guess} from {v} (t: {t})")
                     temp_grid[t] = {possible_bad_guess}
+
+                    # Let's try to update and see if we get any error
                     try:
                         temp_grid = update_till_stable(temp_grid)
-                    except Exception as e:
-                        # print(f"Something bad happened. {possible_bad_guess} was a bad guess")
+                    except ValueError:
                         remove_bad_guess(grid, t, possible_bad_guess)
                         removed = True
+                        break  # the remaining candidate is the right one
 
                     if not removed:
+                        # Check for loops created by guessing the latest char -> we will find a loop for sure at some point
                         try:
                             l = get_loop_length(t, temp_grid)  # only the last added char could have added a loop
-                        except ValueError as e:
-                            if "must have one pipe" in str(e):
-                                continue
+                        except ValueError:
+                            continue
                         if l is not None and not check_loop_length(l, temp_grid):
-                            # print(f"Small loop found. {possible_bad_guess} was a bad guess")
                             remove_bad_guess(grid, t, possible_bad_guess)
                             removed = True
                             break
 
-                    if removed:  # the remaining candidate is the right one
-                        break
-
-                if removed:
+                if removed:  # update grid with new information and check if it's complete
+                    grid = update_till_stable(grid)
+                    dots = count_dots(grid)
                     break
 
-            if removed:  # update grid with new information
-                grid = update_till_stable(grid)
-                try:
-                    l = get_loop_length((0, 0), grid)
-                    if l is not None:
-                        check_loop_length(l, grid)
-                        break
-                except Exception as e:
-                    print(f"Loop check not passed after removing: {e}")
-
-            dots = count_dots(grid)
             progress.update(previous_dots - dots)
 
     return find_print_time(grid)
