@@ -1,60 +1,50 @@
 from collections import OrderedDict
 from pathlib import Path
 
+from tqdm import tqdm
+
 type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
 type Coo = tuple[int, int]
 SIZE = 5
 
 
-def find_offset(x: int, n: int) -> int:
-    room_size_after_expansions = pow(SIZE, n + 1)
-    print(f"{room_size_after_expansions=}")
-    width_interval = n * SIZE
-    print(f"{width_interval=}")
-    num_intervals = int(room_size_after_expansions / width_interval)
-    print(f"{num_intervals=}")
-    for i in range(num_intervals):
-        l = i * width_interval
-        r = i * width_interval + width_interval - 1
-        if x >= l and x <= r:
-            return abs(x - l)
-
-
-def remove_offset(coo: Coo, n: int) -> Coo:
-    pass
-
-
-def find_room_at(coo: Coo, room: Room, n: int) -> str:
-    """Return room name at `(x, y)` after expanding `room` `n` times."""
+def find_room_at(coo: Coo, starting_room: str, blueprints: BluePrints, n: int) -> str:
+    """Return room name at `(x, y)` after expanding recursively `room` `n` times."""
+    n = n + 1  # because we need the last grid with # and .
     x, y = coo
 
     room_size_after_expansions = pow(SIZE, n + 1)
 
-    if x > room_size_after_expansions or y > room_size_after_expansions:
+    if x >= room_size_after_expansions or y >= room_size_after_expansions:
         raise ValueError(f"Coordinates {(x, y)} are out of the room with dimensions {room_size_after_expansions}.")
 
     # Backward
     steps: OrderedDict[int, Coo] = OrderedDict()  # {num_expansions, coo_creator_room}
     xi, yi = x, y
     while n > 0:
-        kxi = find_offset(xi, n)
-        kyi = find_offset(yi, n)
-        print(f"({xi},{yi}) -> offset dx: {kxi}, dy: {kyi}")
+        kxi = xi % SIZE
+        kyi = yi % SIZE
         xi = int((xi - kxi) / SIZE)
         yi = int((yi - kyi) / SIZE)
-        steps[n - 1] = (xi, yi)
+        steps[n - 1] = (kxi, kyi)
         n -= 1
+        if n == 0:
+            first_room_coo = xi, yi
 
     # Forward
-    initial_room = room[steps[0][0]][steps[0][1]]
-    for n, r in reversed(steps.items()):
-        room = room
+    prev_name = None
+    for i, next_room_coo in enumerate(reversed(steps.values())):
+        if i == 0:
+            name = blueprints[starting_room][0][first_room_coo[0]][first_room_coo[1]]
+        prev_name = name
+        name = blueprints[name][0][next_room_coo[0]][next_room_coo[1]]
+        value = blueprints[name][1][next_room_coo[0]][next_room_coo[1]]
 
-    return steps
+    return prev_name, value
 
 
-def find_shortest_path(rooms: list[Room]) -> int:
+def find_shortest_path(starting_room: str, blueprints: BluePrints, n: int) -> int:
     return None
 
 
@@ -62,7 +52,7 @@ def algorithm():
     """Algorithm for problem 12 of AOC26 (https://adventofcode.com/2026/day/12)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p12.txt"
 
-    rooms: BluePrints = {}  # {"T": [recursive_template, mundane_template]}
+    blueprints: BluePrints = {}  # {"T": [recursive_template, mundane_template]}
     with input_path.open(encoding="utf-8") as input_file:
         line = input_file.read().split("\n")
 
@@ -72,16 +62,27 @@ def algorithm():
         elif l == "":
             continue
         elif "#" not in l:
-            if not room_name in rooms:
-                rooms[room_name] = [[list(l)], []]
+            if not room_name in blueprints:
+                blueprints[room_name] = [[list(l)], []]
             else:
-                rooms[room_name][0].append(list(l))
+                blueprints[room_name][0].append(list(l))
         elif "#" in l:
-            rooms[room_name][1].append(list(l))
+            blueprints[room_name][1].append(list(l))
 
-    print(find_room_at((24, 24), rooms["T"][0], 1))
+    count = {".": 0, "#": 0, "good .": 0}
+    for i in tqdm(range(9765625)):
+        prev_room, value = find_room_at((i, 0), "T", blueprints, 8)
+        if prev_room != "9" and value == ".":
+            count["good ."] += 1
+        else:
+            count[value] += 1
 
-    # return find_shortest_path(rooms)
+    # for i in range(125):
+    #     print(find_room_at((0, i), "T", blueprints, 2)[1], end=" ", flush=True)
+
+    # print(find_room_at((12, 0), "T", blueprints, 1))
+
+    return count
 
 
 print(algorithm())
