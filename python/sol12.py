@@ -6,15 +6,19 @@ from tqdm import tqdm
 type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
 type Coo = tuple[int, int]
-SIZE = 5
+SIZE = None
 
 
-def find_room_at(coo: Coo, starting_room: str, blueprints: BluePrints, n: int) -> str:
-    """Return room name at `(x, y)` after expanding recursively `room` `n` times."""
-    n = n + 1  # because we need the last grid with # and .
+def get_room_width(n: int) -> int:
+    return pow(SIZE, n + 1)
+
+
+def find_mundane_at(coo: Coo, starting_room: str, blueprints: BluePrints, n: int) -> str:
+    """Return room name at `(x, y)` after expanding recursively `room` `n - 1` times and mundanely the last time."""
     x, y = coo
 
-    room_size_after_expansions = pow(SIZE, n + 1)
+    room_size_after_expansions = get_room_width(n)
+    # print(room_size_after_expansions)
 
     if x >= room_size_after_expansions or y >= room_size_after_expansions:
         raise ValueError(f"Coordinates {(x, y)} are out of the room with dimensions {room_size_after_expansions}.")
@@ -69,20 +73,24 @@ def algorithm():
         elif "#" in l:
             blueprints[room_name][1].append(list(l))
 
-    count = {".": 0, "#": 0, "good .": 0}
-    for i in tqdm(range(9765625)):
-        prev_room, value = find_room_at((i, 0), "T", blueprints, 8)
-        if prev_room != "9" and value == ".":
-            count["good ."] += 1
-        else:
-            count[value] += 1
+    global SIZE
+
+    SIZE = len(blueprints["T"][0])
+
+    # print(SIZE)
+
+    # count = {".": 0, "#": 0, "good .": 0}
+    # for i in tqdm(range(get_room_width(9))):
+    #     prev_room, value = find_mundane_at((i, 0), "T", blueprints, 9)
+    #     if prev_room != "9" and value == ".":
+    #         count["good ."] += 1
+    #     else:
+    #         count[value] += 1
 
     # for i in range(125):
     #     print(find_room_at((0, i), "T", blueprints, 2)[1], end=" ", flush=True)
 
     # print(find_room_at((12, 0), "T", blueprints, 1))
-
-    return count
 
 
 print(algorithm())
