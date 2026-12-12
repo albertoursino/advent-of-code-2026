@@ -86,17 +86,6 @@ def apply_offsets_with_sign_change(instructions: list[str]) -> list[str]:
     return simplified
 
 
-def count_starting_values(instructions: list[str], last_value: int) -> int:
-    count = 0
-
-    to_evaluate: set[tuple[int, int]] = {(last_value, len(instructions) - 1)}  # {(number, instruction_idx)}
-
-    while len(to_evaluate) > 0:
-        value, idx = to_evaluate.pop()
-        for i in range(idx - 1, -1, -1):
-            pass
-
-
 def algorithm():
     """Algorithm for problem 11 of AOC26 (https://adventofcode.com/2026/day/11)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p11.txt"
@@ -122,9 +111,9 @@ def algorithm():
     simplified = apply_simple_offsets(simplified)
     simplified = apply_offsets_with_sign_change(simplified)
 
-    with Path("output.txt").open("w") as f:
-        for e in simplified:
-            f.write(f"{e}\n")
+    # with Path("output.txt").open("w") as f:
+    #     for e in simplified:
+    #         f.write(f"{e}\n")
 
 
 print(algorithm())
