@@ -1,36 +1,60 @@
+from collections import OrderedDict
 from pathlib import Path
-
-from tqdm import tqdm
 
 type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
+type Coo = tuple[int, int]
 SIZE = 5
 
 
-def insert_room(room: Room, bigger_room: Room, starting_pos: tuple[int, int]) -> Room:
-    for i in range(SIZE):
-        for j in range(SIZE):
-            new_y = starting_pos[0] + i
-            new_x = starting_pos[1] + j
-            bigger_room[new_y][new_x] = room[i][j]
-    return bigger_room
+def find_offset(x: int, n: int) -> int:
+    room_size_after_expansions = pow(SIZE, n + 1)
+    print(f"{room_size_after_expansions=}")
+    width_interval = n * SIZE
+    print(f"{width_interval=}")
+    num_intervals = int(room_size_after_expansions / width_interval)
+    print(f"{num_intervals=}")
+    for i in range(num_intervals):
+        l = i * width_interval
+        r = i * width_interval + width_interval - 1
+        if x >= l and x <= r:
+            return abs(x - l)
 
 
-def expand(room: Room, rooms: BluePrints) -> Room:
-    s = len(room)
-    expanded: Room = [[""] * (SIZE * s) for _ in range(SIZE * s)]
-    for i, row in enumerate(room):
-        for j, room_name in enumerate(row):
-            copied_room = rooms[room_name]
-            expanded = insert_room(copied_room[0], expanded, (i * SIZE, j * SIZE))
-    return expanded
+def remove_offset(coo: Coo, n: int) -> Coo:
+    pass
 
 
-def deploy(room: Room, rooms: BluePrints) -> Room:
-    return None
+def find_room_at(coo: Coo, room: Room, n: int) -> str:
+    """Return room name at `(x, y)` after expanding `room` `n` times."""
+    x, y = coo
+
+    room_size_after_expansions = pow(SIZE, n + 1)
+
+    if x > room_size_after_expansions or y > room_size_after_expansions:
+        raise ValueError(f"Coordinates {(x, y)} are out of the room with dimensions {room_size_after_expansions}.")
+
+    # Backward
+    steps: OrderedDict[int, Coo] = OrderedDict()  # {num_expansions, coo_creator_room}
+    xi, yi = x, y
+    while n > 0:
+        kxi = find_offset(xi, n)
+        kyi = find_offset(yi, n)
+        print(f"({xi},{yi}) -> offset dx: {kxi}, dy: {kyi}")
+        xi = int((xi - kxi) / SIZE)
+        yi = int((yi - kyi) / SIZE)
+        steps[n - 1] = (xi, yi)
+        n -= 1
+
+    # Forward
+    initial_room = room[steps[0][0]][steps[0][1]]
+    for n, r in reversed(steps.items()):
+        room = room
+
+    return steps
 
 
-def find_shortest_path(room: Room) -> int:
+def find_shortest_path(rooms: list[Room]) -> int:
     return None
 
 
@@ -55,13 +79,9 @@ def algorithm():
         elif "#" in l:
             rooms[room_name][1].append(list(l))
 
-    room_to_expand = rooms["T"][0]
-    for _ in tqdm(range(8)):
-        room_to_expand = expand(room_to_expand, rooms)
+    print(find_room_at((24, 24), rooms["T"][0], 1))
 
-    workshop = deploy(room_to_expand, rooms)
-
-    return find_shortest_path(workshop)
+    # return find_shortest_path(rooms)
 
 
 print(algorithm())
