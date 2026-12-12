@@ -1,0 +1,42 @@
+f(k) = D(0)*d(0) + ... + D(n)*d(n)
+
+- D(i) = distance to shelter for robot i
+- d(i) = delta distance of robot i (-1 if getting close, +1 if getting far away)
+
+PROBLEM: the move applies to all robots
+
+OBJECTIVE: select the move that maximize f(k) at every step k = 0, 1, ..., n (?)
+
+---------
+
+#########################
+#@..#.#@....#@..#.#@....#
+#.###.#.#####.#.#.#####.#
+#@..@.#@#...#@#.#.#.#...#
+#####.#.#.###.###.#.#.###
+#....S#....S#....S#....S#
+#########################
+
+best set of shared moves to bring all the robots to the shelters: DDRRRRDDLLDRDRRR
+
+m = final list of moves that bring all the robots in their shelters
+
+len(m) = K
+
+f(i) = D(0) + ... + D(n) : sum of all distances of the robots from the shelters after move i
+
+i = move at index i in the final list of moves (e.g., 0 = D, 1 = D, K - 1 = R)
+
+f(-1) >= f(0) >= f(1) >= ... >= f(K) = 0
+
+f(-1) = starting position = upper bound
+
+{
+    f(-1) >= f(0)
+    f(0) >= f(1)
+    ...
+    f(K-1) > f(K)
+    f(K) = 0
+}
+
+objective: find smallest set of moves m that satisfy the system disequations
