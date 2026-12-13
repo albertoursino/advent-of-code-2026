@@ -1,19 +1,22 @@
 from collections import OrderedDict, deque
+from heapq import heappop, heappush
 from pathlib import Path
-
-from tqdm import tqdm
+from time import perf_counter
 
 type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
 type Coo = tuple[int, int]
+type RoomPaths = dict[str, tuple[tuple[Coo, Coo], int]]
+type Quadrants = dict[str, RoomPaths]
 SIZE = None
 
 
-def classify_room(room: Room) -> set[tuple[str, str]]:
-    """Return the connected pairs of side doors.
+def classify_room(room: Room) -> dict[str, int]:
+    """Return each connected side direction and its shortest path cost.
 
     Returns:
-        The set of connected side-door pairs. An empty set means dead; six
+        A mapping from direction pairs (for example, ``"up - down"``) to the
+        number of steps between their doors. An empty mapping means dead; six
         pairs mean fully traversable.
 
     Raises:
@@ -41,9 +44,9 @@ def classify_room(room: Room) -> set[tuple[str, str]]:
     if any(room[row][col] != "." for row, col in doors.values()):
         raise ValueError("Each side must have a road door at its center.")
 
-    reachable_from: dict[str, set[Coo]] = {}
+    distances_from: dict[str, dict[Coo, int]] = {}
     for side, (start_row, start_col) in doors.items():
-        visited = {(start_row, start_col)}
+        distances = {(start_row, start_col): 0}
         pending = deque([(start_row, start_col)])
         while pending:
             row, col = pending.popleft()
@@ -57,20 +60,20 @@ def classify_room(room: Room) -> set[tuple[str, str]]:
                     0 <= next_row < height
                     and 0 <= next_col < width
                     and room[next_row][next_col] == "."
-                    and (next_row, next_col) not in visited
+                    and (next_row, next_col) not in distances
                 ):
-                    visited.add((next_row, next_col))
+                    distances[next_row, next_col] = distances[row, col] + 1
                     pending.append((next_row, next_col))
-        reachable_from[side] = visited
+        distances_from[side] = distances
 
-    connected_pairs = {
-        (first, second)
+    path_costs = {
+        f"{first} - {second}": distances_from[first][doors[second]]
         for index, first in enumerate(door_names)
         for second in door_names[index + 1 :]
-        if doors[second] in reachable_from[first]
+        if doors[second] in distances_from[first]
     }
 
-    return connected_pairs
+    return path_costs
 
 
 def get_room_width(n: int) -> int:
@@ -112,18 +115,139 @@ def find_mundane_at(coo: Coo, starting_room: str, blueprints: BluePrints, n: int
     return prev_name, value
 
 
-def count_rooms_after(room_name: str, starting_room: str, n: int, blueprints: BluePrints) -> int:
-    """Count how many `room_name` rooms are in the room after recursively expanding `starting_room` `n` times."""
-    counts = {}
-    for rn in blueprints.keys():
-        if rn not in counts:
-            counts[rn] = 0
-        else:
-            counts[rn] += 1
+def find_all_paths(directions: dict[Coo, RoomPaths]) -> RoomPaths:
+    """Find the shortest connected paths between the outer sides of a grid.
+
+    Each grid cell supplies its connected side pairs, endpoint coordinates,
+    and path costs. Moving between adjacent cells adds one step.
+    """
+    if not directions:
+        return {}
+
+    height = max(row for row, _ in directions) + 1
+    width = max(col for _, col in directions) + 1
+    if set(directions) != {(row, col) for row in range(height) for col in range(width)}:
+        raise ValueError("Directions must contain every cell in a rectangular grid.")
+
+    sides = ("left", "right", "up", "down")
+    connections: dict[tuple[Coo, str], list[tuple[tuple[Coo, str], int]]] = {}
+    endpoint_coordinates: dict[tuple[Coo, str], Coo] = {}
+
+    for cell, room_paths in directions.items():
+        for direction, (coordinates, cost) in room_paths.items():
+            path_sides = tuple(side.strip() for side in direction.split("-"))
+            if len(path_sides) != 2 or any(side not in sides for side in path_sides):
+                raise ValueError(f"Invalid room direction pair: {direction!r}.")
+            if path_sides[0] == path_sides[1] or cost < 0:
+                raise ValueError(f"Invalid path data for {direction!r}.")
+
+            first_node = (cell, path_sides[0])
+            second_node = (cell, path_sides[1])
+            for node, coordinate in zip((first_node, second_node), coordinates):
+                if node in endpoint_coordinates and endpoint_coordinates[node] != coordinate:
+                    raise ValueError(f"Inconsistent coordinates for {node!r}.")
+                endpoint_coordinates[node] = coordinate
+
+            connections.setdefault(first_node, []).append((second_node, cost))
+            connections.setdefault(second_node, []).append((first_node, cost))
+
+    for row in range(height):
+        for col in range(width):
+            for side, neighbor, opposite in (
+                ("right", (row, col + 1), "left"),
+                ("down", (row + 1, col), "up"),
+            ):
+                first_node = ((row, col), side)
+                second_node = (neighbor, opposite)
+                if first_node in connections and second_node in connections:
+                    connections[first_node].append((second_node, 1))
+                    connections[second_node].append((first_node, 1))
+
+    outer_doors = {
+        "left": ((height // 2, 0), "left"),
+        "right": ((height // 2, width - 1), "right"),
+        "up": ((0, width // 2), "up"),
+        "down": ((height - 1, width // 2), "down"),
+    }
+    paths: RoomPaths = {}
+    for index, first in enumerate(sides):
+        start = outer_doors[first]
+        if start not in connections:
+            continue
+
+        costs = {start: 0}
+        pending = [(0, start)]
+        while pending:
+            cost, node = heappop(pending)
+            if cost != costs[node]:
+                continue
+            for neighbor, step_cost in connections[node]:
+                next_cost = cost + step_cost
+                if next_cost < costs.get(neighbor, float("inf")):
+                    costs[neighbor] = next_cost
+                    heappush(pending, (next_cost, neighbor))
+
+        for second in sides[index + 1 :]:
+            end = outer_doors[second]
+            if end in costs:
+                paths[f"{first} - {second}"] = (
+                    (endpoint_coordinates[start], endpoint_coordinates[end]),
+                    costs[end],
+                )
+
+    return paths
 
 
-def find_shortest_path(starting_room: str, blueprints: BluePrints, n: int) -> int:
-    return None
+def build_next_quadrants(previous_quadrants: Quadrants, blueprints: BluePrints, n: int) -> Quadrants:
+    """_summary_
+
+    Args:
+        previous_quadrants: {room_name: {"up - down": ((up coo, down coo), cost), ...}, ...}
+
+    Returns:
+        Next set of quadrants.
+    """
+    next_quads: Quadrants = {}
+    for quad_to_update, possible_path in previous_quadrants.items():
+        # Put previous quadrants together based on the order given by `room_name` (see original room)
+        # and update coordinates with the new offsets
+        original_room = blueprints[quad_to_update][0]
+        directions: dict[Coo, RoomPaths] = {}
+        for i in range(len(original_room)):
+            for j in range(len(original_room)):
+                prev_quad = previous_quadrants[original_room[i][j]]
+                paths_for_ij: RoomPaths = {}
+                for d, possible_path in prev_quad.items():
+                    possible_path, cost = possible_path
+                    if n == 1:
+                        offset = 0
+                    else:
+                        offset = pow(SIZE, n)
+                    paths_for_ij[d] = (
+                        (
+                            (possible_path[0][0] + offset + i, possible_path[0][1] + offset + j),
+                            (possible_path[1][0] + offset + i, possible_path[1][1] + offset + j),
+                        ),
+                        cost,
+                    )
+                directions[(i, j)] = paths_for_ij
+
+        # Find all possible paths side-to-side
+        # Update the new quadrant `room_name` with the new paths, entry coordinates, and costs
+        next_quads[quad_to_update] = find_all_paths(directions)
+
+    return next_quads
+
+
+def compute_initial_quadrants(blueprints: BluePrints) -> Quadrants:
+    initial_quads: Quadrants = {}
+    for name, rooms in blueprints.items():
+        mundane = rooms[1]
+        possible_directions = classify_room(mundane)
+        for p in possible_directions:
+            possible_directions[p] = (((0, 0), (0, 0)), possible_directions[p])
+        initial_quads[name] = possible_directions
+    return initial_quads
 
 
 def algorithm():
@@ -153,25 +277,13 @@ def algorithm():
 
     # print(SIZE)
 
-    room_types: dict[str, str] = {}
-    for name, r in blueprints.items():
-        room_types[name] = classify_room(r[1])
+    quads = compute_initial_quadrants(blueprints)
+    for i in range(1, 10):
+        quads = build_next_quadrants(quads, blueprints, i)
 
-    for name, type in room_types.items():
-        print(f"{name}: {type}")
-
-    # count = {".": 0, "#": 0, "good .": 0}
-    # for i in tqdm(range(get_room_width(9))):
-    #     prev_room, value = find_mundane_at((i, 0), "T", blueprints, 9)
-    #     if prev_room != "9" and value == ".":
-    #         count["good ."] += 1
-    #     else:
-    #         count[value] += 1
-
-    # for i in range(125):
-    #     print(find_room_at((0, i), "T", blueprints, 2)[1], end=" ", flush=True)
-
-    # print(find_mundane_at((6131066257800, 6131066257800), "T", blueprints, 9))
+    print(quads["T"])
 
 
-print(algorithm())
+start_time = perf_counter()
+algorithm()
+print(f"Execution time: {perf_counter() - start_time:.3f} seconds")
