@@ -1,4 +1,4 @@
-from collections import OrderedDict, deque
+from collections import deque
 from heapq import heappop, heappush
 from pathlib import Path
 from time import perf_counter
@@ -6,9 +6,8 @@ from time import perf_counter
 type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
 type Coo = tuple[int, int]
-type RoomPaths = dict[str, tuple[tuple[Coo, Coo], int]]
-type Quadrants = dict[str, RoomPaths]
-SIZE = None
+type RoomBestPaths = dict[str, tuple[tuple[Coo, Coo], int]]  # Example: {"left - right": ((left coo, right coo), cost)}
+type Quadrants = dict[str, RoomBestPaths]
 
 
 def classify_room(room: Room) -> dict[str, int]:
@@ -78,17 +77,13 @@ def classify_room(room: Room) -> dict[str, int]:
     return path_costs
 
 
-def get_room_width(n: int) -> int:
-    return pow(SIZE, n + 1)
+def find_all_paths(directions: dict[Coo, RoomBestPaths]) -> RoomBestPaths:
+    """AI generated.
 
-
-def find_all_paths(directions: dict[Coo, RoomPaths]) -> RoomPaths:
-    """Find the shortest connected paths between the outer sides of a grid.
+    Find the shortest connected paths between the outer sides of a grid.
 
     Each grid cell supplies its connected side pairs, endpoint coordinates,
     and path costs. Moving between adjacent cells adds one step.
-
-    AI generated.
     """
     if not directions:
         return {}
@@ -138,7 +133,7 @@ def find_all_paths(directions: dict[Coo, RoomPaths]) -> RoomPaths:
         "up": ((0, width // 2), "up"),
         "down": ((height - 1, width // 2), "down"),
     }
-    paths: RoomPaths = {}
+    paths: RoomBestPaths = {}
     for index, first in enumerate(sides):
         start = outer_doors[first]
         if start not in connections:
@@ -181,17 +176,17 @@ def build_next_quadrants(previous_quadrants: Quadrants, blueprints: BluePrints, 
         # Put previous quadrants together based on the order given by `room_name` (see original room)
         # and update coordinates with the new offsets
         original_room = blueprints[quad_to_update][0]
-        directions: dict[Coo, RoomPaths] = {}
+        directions: dict[Coo, RoomBestPaths] = {}
         for i in range(len(original_room)):
             for j in range(len(original_room)):
                 prev_quad = previous_quadrants[original_room[i][j]]
-                paths_for_ij: RoomPaths = {}
+                paths_for_ij: RoomBestPaths = {}
                 for d, possible_path in prev_quad.items():
                     possible_path, cost = possible_path
                     if n == 1:
                         offset = 0
                     else:
-                        offset = pow(SIZE, n)
+                        offset = pow(len(original_room), n)
                     paths_for_ij[d] = (
                         (
                             (possible_path[0][0] + offset + i, possible_path[0][1] + offset + j),
@@ -240,20 +235,14 @@ def algorithm():
         elif "#" in l:
             blueprints[room_name][1].append(list(l))
 
-    global SIZE
-
-    SIZE = len(blueprints["T"][0])
-
-    # print(SIZE)
-
     quads = compute_initial_quadrants(blueprints)
     for i in range(1, 10):
         quads = build_next_quadrants(quads, blueprints, i)
 
-    print(quads["T"])
+    return quads["T"]["left - right"][1]
 
 
 start_time = perf_counter()
-algorithm()
+print(algorithm())
 execution_time = perf_counter() - start_time
 print(f"Execution time: {execution_time * 1000:.3f} ms")

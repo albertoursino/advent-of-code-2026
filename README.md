@@ -20,7 +20,7 @@ Python times are single-run algorithm timings reported by the scripts on this ma
 | 8 | 0.492 ms | |
 | 9 | 38.942 s | |
 | 10 | 2.419 s | |
-| 11 | 0.689 ms (part 2 missing) | |
+| 11 | part 2 missing 🙁 | |
 | 12 | 0.492 s | |
 
 To reproduce a comparison, run `uv run benchmark.py 1` from the repository root, replacing `1` with the problem number; `rustc` must be available on `PATH`.

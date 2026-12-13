@@ -112,9 +112,9 @@ def algorithm():
     simplified = apply_simple_offsets(simplified)
     simplified = apply_offsets_with_sign_change(simplified)
 
-    with Path("output.txt").open("w") as f:
-        for e in simplified:
-            f.write(f"{e}\n")
+    # with Path("output.txt").open("w") as f:
+    #     for e in simplified:
+    #         f.write(f"{e}\n")
 
 
 start_time = perf_counter()
