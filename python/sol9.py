@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 import tqdm
 
@@ -334,4 +335,8 @@ def algorithm():
     return find_print_time(grid)
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

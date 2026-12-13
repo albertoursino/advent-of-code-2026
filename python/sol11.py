@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 
 def get_value(instruction: str) -> int:
@@ -116,4 +117,8 @@ def algorithm():
             f.write(f"{e}\n")
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

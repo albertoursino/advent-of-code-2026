@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 
 def is_square(matrix: list[list[str]], top_left_vertex: tuple[int, int], top_right_vertex: tuple[int, int]) -> bool:
@@ -44,4 +45,8 @@ def algorithm() -> int:
     return result
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

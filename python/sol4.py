@@ -1,5 +1,6 @@
 from math import ceil
 from pathlib import Path
+from time import perf_counter
 
 COLORS = ["r", "o", "y", "g", "b", "v"]
 
@@ -70,4 +71,8 @@ def algorithm() -> int:
     return generate_instruction(barcode)
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

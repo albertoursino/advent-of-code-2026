@@ -1,6 +1,7 @@
 from collections import Counter
 from math import sqrt
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
 
 CONNECTIONS: dict[str, set[str]] = {}
@@ -235,4 +236,8 @@ def algorithm(part: Literal[1, 2]) -> int:
         return COORDINATES[2026]
 
 
-print(algorithm(2))
+start_time = perf_counter()
+result = algorithm(2)
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

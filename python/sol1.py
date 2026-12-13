@@ -1,5 +1,6 @@
 from collections import Counter
 from pathlib import Path
+from time import perf_counter
 
 
 def algorithm(most_common: bool, n: int) -> list[int]:
@@ -33,4 +34,8 @@ def algorithm(most_common: bool, n: int) -> list[int]:
     return sol
 
 
-print(algorithm(False, 3))
+start_time = perf_counter()
+result = algorithm(False, 3)
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

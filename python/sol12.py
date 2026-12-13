@@ -12,7 +12,9 @@ SIZE = None
 
 
 def classify_room(room: Room) -> dict[str, int]:
-    """Return each connected side direction and its shortest path cost.
+    """AI generated.
+
+    Return each connected side direction and its shortest path cost.
 
     Returns:
         A mapping from direction pairs (for example, ``"up - down"``) to the
@@ -80,46 +82,13 @@ def get_room_width(n: int) -> int:
     return pow(SIZE, n + 1)
 
 
-def find_mundane_at(coo: Coo, starting_room: str, blueprints: BluePrints, n: int) -> str:
-    """Return room name at `(x, y)` after expanding recursively `room` `n - 1` times and mundanely the last time."""
-    x, y = coo
-
-    room_size_after_expansions = get_room_width(n)
-    # print(room_size_after_expansions)
-
-    if x >= room_size_after_expansions or y >= room_size_after_expansions:
-        raise ValueError(f"Coordinates {(x, y)} are out of the room with dimensions {room_size_after_expansions}.")
-
-    # Backward
-    steps: OrderedDict[int, Coo] = OrderedDict()  # {num_expansions, coo_creator_room}
-    xi, yi = x, y
-    while n > 0:
-        kxi = xi % SIZE
-        kyi = yi % SIZE
-        xi = int((xi - kxi) / SIZE)
-        yi = int((yi - kyi) / SIZE)
-        steps[n - 1] = (kxi, kyi)
-        n -= 1
-        if n == 0:
-            first_room_coo = xi, yi
-
-    # Forward
-    prev_name = None
-    for i, next_room_coo in enumerate(reversed(steps.values())):
-        if i == 0:
-            name = blueprints[starting_room][0][first_room_coo[0]][first_room_coo[1]]
-        prev_name = name
-        name = blueprints[name][0][next_room_coo[0]][next_room_coo[1]]
-        value = blueprints[name][1][next_room_coo[0]][next_room_coo[1]]
-
-    return prev_name, value
-
-
 def find_all_paths(directions: dict[Coo, RoomPaths]) -> RoomPaths:
     """Find the shortest connected paths between the outer sides of a grid.
 
     Each grid cell supplies its connected side pairs, endpoint coordinates,
     and path costs. Moving between adjacent cells adds one step.
+
+    AI generated.
     """
     if not directions:
         return {}
@@ -286,4 +255,5 @@ def algorithm():
 
 start_time = perf_counter()
 algorithm()
-print(f"Execution time: {perf_counter() - start_time:.3f} seconds")
+execution_time = perf_counter() - start_time
+print(f"Execution time: {execution_time * 1000:.3f} ms")

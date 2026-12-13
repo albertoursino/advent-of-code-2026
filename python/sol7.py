@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 from pulp import LpMinimize, LpProblem, LpVariable
 
@@ -106,5 +107,8 @@ def algorithm(root: str) -> tuple[int, int]:
     return get_coordinates(root)
 
 
+start_time = perf_counter()
 sol = algorithm("X")
+execution_time = perf_counter() - start_time
 print(f"{sol[0]},{sol[1]}")
+print(f"Execution time: {execution_time * 1000:.3f} ms")

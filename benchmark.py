@@ -46,6 +46,11 @@ def main() -> None:
             python_time, python_output = time_solution(
                 [sys.executable, str(python_solution)], python_solution.parent
             )
+            python_output = "\n".join(
+                line
+                for line in python_output.splitlines()
+                if not line.startswith("Execution time:")
+            )
             rust_time, rust_output = time_solution(
                 [str(executable)], rust_solution.parent
             )

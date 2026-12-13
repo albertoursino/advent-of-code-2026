@@ -1,5 +1,6 @@
 from collections import Counter
 from pathlib import Path
+from time import perf_counter
 
 ORDER = ["r", "o", "y", "g", "b", "v"]
 
@@ -45,4 +46,8 @@ def algorithm(rearrange: bool) -> int:
     return result
 
 
-print(algorithm(True))
+start_time = perf_counter()
+result = algorithm(True)
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

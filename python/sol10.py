@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 from heapq import heappop, heappush
 from pathlib import Path
+from time import perf_counter
 from typing import Literal
 
 
@@ -188,4 +191,8 @@ def algorithm():
     return result
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")

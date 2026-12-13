@@ -1,4 +1,5 @@
 from pathlib import Path
+from time import perf_counter
 
 
 def change_num(num: int, btn: str) -> int:
@@ -80,4 +81,8 @@ def algorithm() -> int:
     return result
 
 
-print(algorithm())
+start_time = perf_counter()
+result = algorithm()
+execution_time = perf_counter() - start_time
+print(result)
+print(f"Execution time: {execution_time * 1000:.3f} ms")
