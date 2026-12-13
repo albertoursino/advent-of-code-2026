@@ -210,6 +210,7 @@ def build_next_quadrants(previous_quadrants: Quadrants, blueprints: BluePrints, 
 
 
 def compute_initial_quadrants(blueprints: BluePrints) -> Quadrants:
+    """Use mundane expansions to build the first quadrants."""
     initial_quads: Quadrants = {}
     for name, rooms in blueprints.items():
         mundane = rooms[1]
@@ -218,7 +219,6 @@ def compute_initial_quadrants(blueprints: BluePrints) -> Quadrants:
 
 
 def algorithm() -> int | None:
-    """Return the minimum left-to-right path cost, or None if no route exists."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p12.txt"
 
     blueprints: BluePrints = {}  # {"T": [recursive_template, mundane_template]}
