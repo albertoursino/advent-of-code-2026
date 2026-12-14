@@ -1,34 +1,41 @@
 0: acc = acc + 48 se acc < 460
 1: acc = 967 - acc se acc < 483    
 
-pre 0: (-inf, inf) 
-  : final list: [((-inf, inf), 1)]
-  
-0: 
-  yes -> (-inf, 459 + 48 = 507]
-  no -> [460, inf)
-  : inverted case yes: [((-inf, 507], 1), ([460, inf), 1)]
-  : final list: [((-inf, 459], 1), ([460, 507], 2), ((508, inf), 1)]
+workflow:
+a. calculate ranges for the cases "yes" and "no"
+b. intersect each of the two new ranges with each range in the prev list
+c. invert the ranges resulting from the intersection of the "yes" case ranges
+d. merge ranges: save all disjoint intervals as new ranges, summing up the counts
 
-  ----------------507 (1)
-            460-------------------- (1)
-            460---507
+initial list: [((-inf, inf), 0)]
+
+0: 
+  a.  
+    yes -> before: (-inf, 459]
+    no -> [460, inf)
+  b. 
+    after intersection with prev list: [((-inf, 459], 1), ([460, inf), 1)]
+  c.
+    after inversion: [((-inf, 507], 1), ([460, inf), 1)]
+  d.
+    ----------------507              (1)
+              460------------------- (1)
+
+    updated list: [((-inf, 459], 1), ([460, 507], 2), ((508, inf), 1)]
 
 1:
-  yes -> [967 - 482 = 485, inf) ; inverted -> (-inf, 482] 
-  no -> [483, inf)
-  : cases yes: [(-inf, 459], 1), ([460, 482], 2)]
-  : inverted case yes: [([508, inf), 1), ([485, 507], 2)] 
-  : case no: [([483, 507], 2), ([508, inf), 1)]
-
-             508----------------- (1)
-    485---507 (2)
-  483-----507 (2)
-             508----------------- (1)
-
-  483-484 (2)
-         485-507 (4)
-                508---------- (2)
+  a. 
+    yes -> (-inf, 482] 
+    no -> [483, inf)
+  b.
+    after intersection: [((-inf, 459], 1), ([460, 482], 2), ([483, 507], 2), ([508, inf), 1)]
+  c.
+    after inversion: [([508, inf), 1), ([485, 507], 2), ([483, 507], 2), ([508, inf), 1)]
+  d.
+                508----------------- (1)
+      485---507                      (2)
+    483-----507                      (2)
+                508----------------- (1)
 
 
 

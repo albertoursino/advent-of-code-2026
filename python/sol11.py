@@ -1,6 +1,12 @@
 from pathlib import Path
 from time import perf_counter
 
+INT64_MIN: int = -(1 << 63)
+INT64_MAX: int = (1 << 63) - 1
+
+type Range = tuple[int, int]
+type Ranges = dict[Range, int]
+
 
 def get_value(instruction: str) -> int:
     """Return the signed integer operand, ignoring any trailing condition.
@@ -13,6 +19,25 @@ def get_value(instruction: str) -> int:
     """
     left, _, right = instruction.split()[2:5]
     return int(right if left == "acc" else left)
+
+
+def get_acc_sign(instruction: str) -> str:
+    if instruction.split(" ")[4] == "acc":
+        return "-"
+    return "+"
+
+
+def get_inequality_info(instruction: str) -> tuple[str, int] | None:
+    """Return the comparison operator and integer bound, or None if unconditional.
+
+    Examples:
+    - acc = acc + -31024041 if acc < -7537092 -> (<, -7537092)
+    - acc = acc + -31024041 -> None
+    """
+    parts = instruction.split()
+    if "if" not in parts:
+        return None
+    return parts[-2], int(parts[-1])
 
 
 def simplify_unconditional_instructions(instructions: list[str]) -> str:
@@ -87,6 +112,109 @@ def apply_offsets_with_sign_change(instructions: list[str]) -> list[str]:
     return simplified
 
 
+def get_ranges(sign: str, value: int) -> tuple[Range, Range]:
+    """Return a tuple with respectively yes and no ranges."""
+    if sign == ">":
+        return (value + 1, INT64_MAX), (INT64_MIN, value)
+    elif sign == "<":
+        return (INT64_MIN, value - 1), (value, INT64_MAX)
+
+
+def intersect(ranges: Ranges, target: Range) -> Ranges:
+    """Interset `target` with each entry in `ranges` and return all the new ranges."""
+    result: Ranges = {}
+    for r, sols in ranges.items():
+        minr = r[0]
+        maxr = r[1]
+
+        mint = target[0]
+        maxt = target[1]
+
+        if maxr < mint or maxt < minr:
+            continue
+
+        result[(max(mint, minr), min(maxr, maxt))] = sols
+
+    return result
+
+
+def invert_yes_range(range: Range, instruction: str) -> Range:
+    """
+    Examples:
+    - xi = xi-1 + vi if xi-i < yi -> xi - vi < yi -> xi < yi + vi (just an offset)
+    - xi = vi - xi-1 if xi-i < yi -> vi - xi < yi -> xi > vi - yi (change of the inequality sign)
+    """
+    vi = get_value(instruction)
+
+    minr, maxr = range
+
+    if minr == INT64_MIN and maxr == INT64_MAX:
+        return range
+
+    if get_acc_sign(instruction) == "+":
+        if minr == INT64_MIN:
+            return (minr, maxr + vi)
+        elif maxr == INT64_MAX:
+            return (minr + vi, maxr)
+        else:
+            return (minr + vi, maxr + vi)
+    else:
+        if minr == INT64_MIN:
+            return (vi - maxr, INT64_MAX)
+        elif maxr == INT64_MAX:
+            return (INT64_MIN, vi - minr)
+        else:
+            return (vi - maxr, vi - minr)
+
+
+def merge_ranges(ranges: Ranges) -> Ranges:
+    disjoint_ranges: Ranges = {}
+
+    points: list = []
+    for r in ranges:
+        minr, maxr = r
+        points.extend([minr, maxr])
+    points.sort()
+
+    prev = points[0]
+    for i in range(1, len(points)):
+        actual = points[i] - 1
+        num_sol = 0
+        for r, sols in ranges.items():
+            minr, maxr = r
+            if minr <= prev and maxr >= actual:
+                num_sol += sols
+        prev = actual + 1
+        disjoint_ranges[(prev, actual)] = num_sol
+
+    return disjoint_ranges
+
+
+def calculate_intervals(instructions: list[str]) -> list:
+    """
+    a. calculate ranges for the cases "yes" and "no"
+    b. intersect each of the two new ranges with each range in the prev list
+    c. invert the ranges resulting from the intersection of the "yes" case ranges
+    d. merge ranges: save all disjoint intervals as new ranges, summing up the counts
+    """
+    ranges: dict[tuple[int, int], int] = {(INT64_MIN, INT64_MAX): 1}
+    for e in instructions:
+        x = get_inequality_info(e)
+        if x is None:
+            return ranges  # ??
+        sign, value = x
+
+        yes_range, no_range = get_ranges(sign, value)
+
+        ranges_to_merge = intersect(ranges, no_range)
+        intersected_yes_ranges = intersect(ranges, yes_range)
+
+        for r, sols in intersected_yes_ranges.items():
+            ranges_to_merge[invert_yes_range(r, e)] = sols
+
+        ranges = merge_ranges(ranges_to_merge)
+
+
 def algorithm():
     """Algorithm for problem 11 of AOC26 (https://adventofcode.com/2026/day/11)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p11.txt"
@@ -115,6 +243,7 @@ def algorithm():
     # with Path("output.txt").open("w") as f:
     #     for e in simplified:
     #         f.write(f"{e}\n")
+    calculate_intervals(simplified)
 
 
 start_time = perf_counter()
