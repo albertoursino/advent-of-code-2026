@@ -1,10 +1,12 @@
 # Advent of Code 2026
 
-## Running Python solutions
+![Advent of Code illustration](image.png)
+
+## Usage
 
 Run a solution with `uv run python/solN.py`, replacing `N` with the problem number. Each script prints the result followed by the algorithm's execution time in milliseconds.
 
-## Python and Rust runtimes
+## Benchmark
 
 These times are for part 2 only.
 
