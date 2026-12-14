@@ -96,9 +96,11 @@ def calculate_estimated_cost(
 
 
 type RobotsPos = tuple[tuple[int, int], ...]
+type Direction = Literal["top", "down", "left", "right"]
 
 
-def get_new_pos(pos: tuple[int, int], dir: Literal["top", "down", "left", "right"], region: list[list[str]]) -> tuple[int, int]:
+def get_new_pos(pos: tuple[int, int], dir: Direction, region: list[list[str]]) -> tuple[int, int]:
+    """Move one cell in the given direction if the destination is traversable."""
     dirs = {
         "top": (pos[0] - 1, pos[1]),
         "down": (pos[0] + 1, pos[1]),
@@ -114,8 +116,10 @@ def get_new_pos(pos: tuple[int, int], dir: Literal["top", "down", "left", "right
 
 
 def get_next_combs(region: list[list[str]], robots_pos: RobotsPos) -> list[RobotsPos]:
+    """Return the robot positions after each of the four possible moves."""
     combs: list[RobotsPos] = []
-    for dir in ["top", "down", "left", "right"]:
+    directions: tuple[Direction, ...] = ("top", "down", "left", "right")
+    for dir in directions:
         new_comb = []
         for pos in robots_pos:
             new_comb.append(get_new_pos(pos, dir, region))
@@ -125,6 +129,7 @@ def get_next_combs(region: list[list[str]], robots_pos: RobotsPos) -> list[Robot
 
 
 def run_a_star(region: list[list[str]]) -> int:
+    """Return the minimum moves to shelter all robots, or raise if no path exists."""
     shelters_pos = find_shelters_pos(region)
     dists = calculate_distances(region, shelters_pos)
 
@@ -134,7 +139,7 @@ def run_a_star(region: list[list[str]]) -> int:
     open_set: list[tuple[int, tuple[RobotsPos, RobotsPos | None]]] = [(start_f, (robots_pos, None))]
     evaluated: dict[RobotsPos, tuple[int, RobotsPos | None]] = {robots_pos: (start_f, None)}
 
-    goal_triplet = None
+    goal_triplet: RobotsPos | None = None
     while open_set:
         f, (actual, _) = heappop(open_set)
 
@@ -156,15 +161,17 @@ def run_a_star(region: list[list[str]]) -> int:
 
     # Count moves of the optimal path
     moves = 0
-    actual = goal_triplet
-    while actual != robots_pos:
-        actual = evaluated[actual][1]
+    step = goal_triplet
+    while step is not None and step != robots_pos:
+        step = evaluated[step][1]
         moves += 1
+    if step is None:
+        raise ValueError("No path found from the initial positions to the shelters")
 
     return moves
 
 
-def algorithm():
+def algorithm() -> int:
     """Algorithm for problem 10 of AOC26 (https://adventofcode.com/2026/day/10)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p10.txt"
 
@@ -185,8 +192,8 @@ def algorithm():
         region.append(list(r))
 
     result = 1
-    for r in regions:
-        result *= run_a_star(r)
+    for parsed_region in regions:
+        result *= run_a_star(parsed_region)
 
     return result
 

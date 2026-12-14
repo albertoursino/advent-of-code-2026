@@ -3,6 +3,7 @@ from time import perf_counter
 
 
 def change_num(num: int, btn: str) -> int:
+    """Apply a calculator button to the current number."""
     if "/" in btn:
         return int(num / int(btn[btn.index("/") + 1 : len(btn) - 1]))
     if "*" in btn:
@@ -11,23 +12,22 @@ def change_num(num: int, btn: str) -> int:
             return out
         return num
     if "bksp" in btn:
-        num = str(num)
-        if len(num) > 1:
-            return int(num[: len(num) - 1])
+        digits = str(num)
+        if len(digits) > 1:
+            return int(digits[:-1])
         else:
             return 0
     if "oct" in btn:
-        out = format(num, "o")
-        if len(out) <= 4:
-            return int(out)
+        digits = format(num, "o")
+        if len(digits) <= 4:
+            return int(digits)
         return num
     if "->" in btn:
-        num = str(num)
-        return int(num.replace(btn[1 : btn.index("-")], btn[btn.index(">") + 1 : len(btn) - 1]))
+        return int(str(num).replace(btn[1 : btn.index("-")], btn[btn.index(">") + 1 : len(btn) - 1]))
     else:
-        out = str(num) + btn[1 : len(btn) - 1]
-        if len(out) <= 4:
-            return int(out)
+        digits = str(num) + btn[1 : len(btn) - 1]
+        if len(digits) <= 4:
+            return int(digits)
         return num
 
 
@@ -46,10 +46,12 @@ def test_change_num():
     print("All tests passed")
 
 
-def get_unfolded_num(tracking: dict) -> int | None:
+def get_unfolded_num(tracking: dict[int, bool]) -> int | None:
+    """Return the first unexplored number, or None when all are explored."""
     for num, value in tracking.items():
         if not value:
             return num
+    return None
 
 
 def algorithm() -> int:
@@ -74,8 +76,7 @@ def algorithm() -> int:
 
     # Sum numbers
     result = 0
-    possible_nums = sorted(possible_nums)
-    for e in possible_nums:
+    for e in sorted(possible_nums):
         result += e
 
     return result

@@ -4,8 +4,8 @@ from pathlib import Path
 from time import perf_counter
 from typing import Literal
 
-CONNECTIONS: dict[str, set[str]] = {}
-COORDINATES: dict[str, set[str]] = {}
+CONNECTIONS: dict[int, set[int]] = {}
+COORDINATES: dict[int, tuple[int, int]] = {}
 
 
 # --- PART 1 ---
@@ -42,6 +42,8 @@ def is_center(point: int, expected_jumps: int) -> bool:
             return False
 
         temp = get_next_point(actual_point, prev_point)
+        if temp is None:
+            return False
         prev_point = actual_point
         actual_point = temp
         jumps += 1
@@ -52,10 +54,10 @@ def is_center(point: int, expected_jumps: int) -> bool:
 # --- PART 2 ---
 
 
-def find_path(p1: int, p2: int) -> list[int]:
+def find_path(p1: int, p2: int) -> list[int] | None:
     """Find points that go from p1 (included), pass from p2 and arrive at the edge (included).
 
-    p1 and p2 must be on the same axis.
+    Return None if no path through p2 is found on the same axis.
     """
     neighbors = CONNECTIONS[p1].copy()
     actual_point = neighbors.pop()
@@ -82,10 +84,11 @@ def find_path(p1: int, p2: int) -> list[int]:
         prev_point = temp
 
 
-def get_points_on_axis(pivot_point: int) -> tuple[list[int], tuple[int]]:
+def get_points_on_axis(pivot_point: int) -> tuple[list[int], list[int]]:
     """Find points on the two axis that contain the pivot point p1.
 
-    Pivot point: point with 4 neighbors.
+    The pivot point must have four neighbors. Raise ValueError if either
+    axis cannot be traced.
     """
     neighbors = CONNECTIONS[pivot_point].copy()
     ax1 = None
@@ -95,26 +98,32 @@ def get_points_on_axis(pivot_point: int) -> tuple[list[int], tuple[int]]:
     while True:
         path.append(next_point)
         if len(CONNECTIONS[next_point]) == len(CONNECTIONS[pivot_point]) - 1:  # reached a side of the square
+            axis = find_path(next_point, pivot_point)
+            if axis is None:
+                raise ValueError(f"No path from edge {next_point} through pivot {pivot_point}")
             if ax1 is None:
-                ax1 = find_path(next_point, path[0])
-                for e in ax1:
-                    if e in neighbors:
-                        neighbors.remove(e)
+                ax1 = axis
             else:
-                ax2 = find_path(next_point, path[0])
-                for e in ax2:
-                    if e in neighbors:
-                        neighbors.remove(e)
+                ax2 = axis
+            neighbors.difference_update(axis)
             if not neighbors:
+                if ax2 is None:
+                    raise ValueError(f"Second axis missing for pivot {pivot_point}")
                 return ax1, ax2
             next_point = neighbors.pop()
             path = [pivot_point]
             continue
-        next_point = get_next_point(next_point, path[-2])
+        following_point = get_next_point(next_point, path[-2])
+        if following_point is None:
+            raise ValueError(f"Axis through pivot {pivot_point} ends at {next_point} before reaching an edge")
+        next_point = following_point
 
 
 def derive_coordinates(point: int, neighbors_with_coo: list[int]) -> tuple[int, int]:
-    # print(f"Deriving coordinates of {point} given the common neigh with known coo {neighbors_with_coo}...")
+    """Infer a point's coordinates from two or three known neighbors.
+
+    Raise ValueError if the neighbors do not describe a supported layout.
+    """
     xs = []
     ys = []
     if len(neighbors_with_coo) == 2:
@@ -126,20 +135,22 @@ def derive_coordinates(point: int, neighbors_with_coo: list[int]) -> tuple[int, 
             ys.append(COORDINATES[n][1])
         counts_xs = Counter(xs)
         counts_ys = Counter(ys)
-        return (min(counts_xs, key=counts_xs.get), min(counts_ys, key=counts_ys.get))
+        return (min(counts_xs, key=counts_xs.__getitem__), min(counts_ys, key=counts_ys.__getitem__))
     if len(neighbors_with_coo) == 3:
         for e in neighbors_with_coo:
             xs.append(COORDINATES[e][0])
             ys.append(COORDINATES[e][1])
         if len(set(xs)) == len(xs):
             counts = Counter(ys)
-            return (int(sum(xs) / 3), max(counts, key=counts.get))
+            return (int(sum(xs) / 3), max(counts, key=counts.__getitem__))
         if len(set(ys)) == len(ys):
             counts = Counter(xs)
-            return (max(counts, key=counts.get), int(sum(ys) / 3))
+            return (max(counts, key=counts.__getitem__), int(sum(ys) / 3))
+    raise ValueError(f"Cannot derive coordinates for point {point} from neighbors {neighbors_with_coo}")
 
 
-def generate_coordinates() -> dict[tuple[int, int]]:
+def generate_coordinates() -> dict[int, tuple[int, int]]:
+    """Map point IDs to coordinates by expanding from the three known points."""
     COORDINATES[1] = (47, 30)
     COORDINATES[2] = (29, 59)
     COORDINATES[3] = (56, 35)
@@ -188,8 +199,8 @@ def generate_coordinates() -> dict[tuple[int, int]]:
 # --- SHARED ---
 
 
-def get_next_point(point: int, prev_point: int) -> int:
-    """Get point after `point` -> `prev_point` (on the same axis)."""
+def get_next_point(point: int, prev_point: int) -> int | None:
+    """Continue from prev_point through point along the same axis, if possible."""
     neighbors = CONNECTIONS[point].copy()
     neighbors.remove(prev_point)
     for n in neighbors:
@@ -197,6 +208,7 @@ def get_next_point(point: int, prev_point: int) -> int:
         next_point_neighbors.remove(point)
         if len(next_point_neighbors.intersection(CONNECTIONS[prev_point])) == 0:
             return n
+    return None
 
 
 def create_connections(instructions: list[str]) -> dict[int, set[int]]:
@@ -216,7 +228,7 @@ def create_connections(instructions: list[str]) -> dict[int, set[int]]:
     return connections
 
 
-def algorithm(part: Literal[1, 2]) -> int:
+def algorithm(part: Literal[1, 2]) -> int | tuple[int, int]:
     """Algorithm for problem 6 of AOC26 (https://adventofcode.com/2026/day/6)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p6.txt"
     with input_path.open(encoding="utf-8") as input_file:
@@ -230,10 +242,9 @@ def algorithm(part: Literal[1, 2]) -> int:
         for key in CONNECTIONS:
             if is_center(key, expected_jumps):
                 return key
-    if part == 2:
-        global COORDINATES
-        COORDINATES = generate_coordinates()
-        return COORDINATES[2026]
+        raise ValueError("No center point found")
+
+    return generate_coordinates()[2026]
 
 
 start_time = perf_counter()

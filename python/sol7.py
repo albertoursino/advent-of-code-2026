@@ -17,13 +17,14 @@ def get_relative_coordinates(instr: str) -> tuple[int, int]:
 
 
 def get_variables(instr: str) -> list[str]:
-    """Return variables within an instruction in order of appearance."""
+    """Return variables in order of appearance, or raise on an unknown instruction."""
     if "is at" in instr:
         return [instr.split(" ")[0]]
     elif "from" in instr:
         return [instr.split(" ")[0], instr.split(" ")[-1]]
     elif "between" in instr:
         return [instr.split(" ")[0], instr.split(" ")[-3], instr.split(" ")[-1]]
+    raise ValueError(f"Unrecognized instruction: {instr!r}")
 
 
 def get_related_instructions(name: str) -> list[str]:
@@ -44,7 +45,7 @@ def get_related_instructions(name: str) -> list[str]:
     return list(instrs)
 
 
-def get_coordinates(name: str) -> tuple[float, float]:
+def get_coordinates(name: str) -> tuple[int, int]:
     """Get coordinates of the variable ``name`` using linear programming."""
     problem = LpProblem("FindCoordinates", LpMinimize)
     variables: dict[str, tuple[LpVariable, LpVariable]] = {}
@@ -53,8 +54,8 @@ def get_coordinates(name: str) -> tuple[float, float]:
         """Get or create a node's coordinate variables in this problem."""
         if name not in variables:
             variables[name] = (
-                problem.add_variable(f"{name}_x", cat="Continuos"),
-                problem.add_variable(f"{name}_y", cat="Continuos"),
+                problem.add_variable(f"{name}_x", cat="Continuous"),
+                problem.add_variable(f"{name}_y", cat="Continuous"),
             )
         return variables[name]
 

@@ -3,8 +3,8 @@ from time import perf_counter
 
 import tqdm
 
-HEIGHT = None
-WIDTH = None
+HEIGHT: int
+WIDTH: int
 DIRECTIONS = ["|", "-", "F", "L", "7", "J"]
 HT = 0
 
@@ -94,7 +94,8 @@ def get_loop_length(coo: tuple[int, int], grid: dict[tuple[int, int], set[str]])
         l += 1
 
 
-def check_loop_length(l: int, grid: dict[tuple[int, int], set[str]]):
+def check_loop_length(l: int, grid: dict[tuple[int, int], set[str]]) -> bool:
+    """Return whether the loop covers every non-wall cell."""
     return l == len(grid) - HT
 
 
@@ -116,10 +117,10 @@ def evaluate_neighbors(coo: tuple[int, int], grid: dict[tuple[int, int], set[str
         grid[coo] = {"J"}
         return
 
-    top = (x - 1, y)
-    down = (x + 1, y)
-    left = (x, y - 1)
-    right = (x, y + 1)
+    top: tuple[int, int] | None = (x - 1, y)
+    down: tuple[int, int] | None = (x + 1, y)
+    left: tuple[int, int] | None = (x, y - 1)
+    right: tuple[int, int] | None = (x, y + 1)
 
     if y == 0:  # I'm on the left edge
         left = None
@@ -252,23 +253,23 @@ def count_dots(grid: dict[tuple[int, int], set[str]]) -> int:
 
 
 def find_print_time(grid: dict[tuple[int, int], set[str]]) -> int:
+    """Sum the position-weighted print time of resolved pipe cells."""
     times = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
 
     sum = 0
 
     for k, v in grid.items():
-        value = v.copy()
         x = k[0]
         y = k[1]
-        if len(value) == 1:
-            value = value.pop()
+        if len(v) == 1:
+            value = next(iter(v))
             if value != "#":
                 sum += times[value] * (1 + x + y * 1000)
 
     return sum
 
 
-def algorithm():
+def algorithm() -> int:
     """Algorithm for problem 9 of AOC26 (https://adventofcode.com/2026/day/9)."""
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p9.txt"
 
@@ -284,8 +285,8 @@ def algorithm():
             for j, e in enumerate(row):
                 grid[(i, j)] = {e}
 
-    for e in grid.values():
-        if e == {"#"}:
+    for cell in grid.values():
+        if cell == {"#"}:
             HT += 1
 
     grid = update_till_stable(grid)

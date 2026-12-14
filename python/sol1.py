@@ -3,7 +3,7 @@ from pathlib import Path
 from time import perf_counter
 
 
-def algorithm(most_common: bool, n: int) -> list[int]:
+def algorithm(most_common: bool, n: int) -> int:
     """Algorithm for problem 1 of AOC26 (https://adventofcode.com/2026/day/1).
 
     Args:

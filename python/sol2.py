@@ -5,7 +5,7 @@ from time import perf_counter
 ORDER = ["r", "o", "y", "g", "b", "v"]
 
 
-def jump_length(current: str, new: str) -> str:
+def jump_length(current: str, new: str) -> int:
     """Calculates the jump length from the current color to the new color."""
     current_index = ORDER.index(current)
     if current == new:

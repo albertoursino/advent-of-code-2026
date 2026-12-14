@@ -9,13 +9,12 @@ def is_square(matrix: list[list[str]], top_left_vertex: tuple[int, int], top_rig
     n = len(matrix)
 
     horizontal_offset = top_right_vertex[1] - top_left_vertex[1]
-    if (
+    return (
         top_right_vertex[0] + horizontal_offset < n
         and top_left_vertex[1] - offset >= 0
         and matrix[top_right_vertex[0] + horizontal_offset][top_right_vertex[1] - offset] == "#"
         and matrix[top_left_vertex[0] + horizontal_offset][top_left_vertex[1] - offset] == "#"
-    ):
-        return True
+    )
 
 
 def count_squares_by_vertex(matrix: list[list[str]], top_left_vertex: tuple[int, int]) -> int:

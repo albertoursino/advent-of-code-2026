@@ -3,8 +3,8 @@ from heapq import heappop, heappush
 from pathlib import Path
 from time import perf_counter
 
-type BluePrints = dict[str, list[list[list[str]], list[list[str]]]]
 type Room = list[list[str]]
+type BluePrints = dict[str, tuple[Room, Room]]
 type Coo = tuple[int, int]
 type RoomBestPaths = dict[tuple[Coo, Coo], int]
 type Quadrants = dict[str, RoomBestPaths]
@@ -221,7 +221,7 @@ def compute_initial_quadrants(blueprints: BluePrints) -> Quadrants:
 def algorithm() -> int | None:
     input_path = Path(__file__).resolve().parents[1] / "inputs" / "p12.txt"
 
-    blueprints: BluePrints = {}  # {"T": [recursive_template, mundane_template]}
+    blueprints: BluePrints = {}  # {"T": (recursive_template, mundane_template)}
     with input_path.open(encoding="utf-8") as input_file:
         line = input_file.read().split("\n")
 
@@ -232,7 +232,7 @@ def algorithm() -> int | None:
             continue
         elif "#" not in l:
             if not room_name in blueprints:
-                blueprints[room_name] = [[list(l)], []]
+                blueprints[room_name] = ([list(l)], [])
             else:
                 blueprints[room_name][0].append(list(l))
         elif "#" in l:
