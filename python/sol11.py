@@ -167,41 +167,91 @@ def invert_yes_range(range: Range, instruction: str) -> Range:
             return (vi - maxr, vi - minr)
 
 
+def count_sols(r: Range, ranges: Ranges) -> int:
+    """Sum the solution counts of ranges that fully cover the inclusive segment."""
+    lower, upper = r
+    return sum(sols for (start, end), sols in ranges.items() if start <= lower and upper <= end)
+
+
 def merge_ranges(ranges: Ranges) -> Ranges:
     disjoint_ranges: Ranges = {}
 
-    points: list = []
-    for r in ranges:
-        minr, maxr = r
-        points.extend([minr, maxr])
-    points.sort()
+    # Get all points that will define the disjoint ranges
+    points: dict[int, set[str]] = {}
+    for minr, maxr in ranges:
+        points.setdefault(minr, set()).add("min")
+        points.setdefault(maxr, set()).add("max")
 
-    prev = points[0]
-    for i in range(1, len(points)):
-        actual = points[i] - 1
-        num_sol = 0
-        for r, sols in ranges.items():
-            minr, maxr = r
-            if minr <= prev and maxr >= actual:
-                num_sol += sols
-        prev = actual + 1
-        disjoint_ranges[(prev, actual)] = num_sol
+    points = dict(sorted(points.items()))
+
+    prev = None
+    for actual in points.items():
+        p, v = actual
+        if v == {"min", "max"}:
+            if prev is not None:
+                start = prev[0] + 1 if prev[1] == {"max"} else prev[0]
+                if start < p:
+                    new_range = (start, p - 1)
+                    sols = count_sols(new_range, ranges)
+                    if sols:
+                        disjoint_ranges[new_range] = sols
+            single_range = (p, p)
+            disjoint_ranges[single_range] = count_sols(single_range, ranges)
+            prev = (p, {"max"})
+            continue
+        if prev is None:
+            prev = actual
+            continue
+
+        if v == {"max"} and prev[1] == {"max"}:
+            new_range = (prev[0] + 1, p)
+            disjoint_ranges[new_range] = count_sols(new_range, ranges)
+        elif v == {"min"} and prev[1] == {"max"}:
+            if prev[0] + 1 < p:
+                new_range = (prev[0] + 1, p - 1)
+                sols = count_sols(new_range, ranges)
+                if sols:
+                    disjoint_ranges[new_range] = sols
+        elif v == {"min"} and prev[1] == {"min"}:
+            new_range = (prev[0], p - 1)
+            disjoint_ranges[new_range] = count_sols(new_range, ranges)
+        elif v == {"max"} and prev[1] == {"min"}:
+            new_range = (prev[0], p)
+            disjoint_ranges[new_range] = count_sols(new_range, ranges)
+
+        prev = actual
 
     return disjoint_ranges
 
 
-def calculate_intervals(instructions: list[str]) -> list:
-    """
-    a. calculate ranges for the cases "yes" and "no"
-    b. intersect each of the two new ranges with each range in the prev list
-    c. invert the ranges resulting from the intersection of the "yes" case ranges
-    d. merge ranges: save all disjoint intervals as new ranges, summing up the counts
+def find_num_solutions(simplified_instructions: list[str], output: int) -> int:
+    """Find number of inputs the generates `output`.
+
+    How to calculate the intervals:
+        a. calculate ranges for the cases "yes" and "no"
+        b. intersect each of the two new ranges with each range in the prev list
+        c. invert the ranges resulting from the intersection of the "yes" case ranges
+        d. merge ranges: save all disjoint intervals as new ranges, summing up the counts
+
+    Args:
+        simplified_instructions: instructions with only ifs except the last one.
     """
     ranges: dict[tuple[int, int], int] = {(INT64_MIN, INT64_MAX): 1}
-    for e in instructions:
+    for e in simplified_instructions:
         x = get_inequality_info(e)
         if x is None:
-            return ranges  # ??
+            num_sols = 0
+            value = get_value(e)
+            if e.split(" ")[4] == "acc":
+                for r, v in ranges.items():
+                    if value - r[0] == output:
+                        num_sols += v
+            else:
+                for r, v in ranges.items():
+                    if r[0] + value == output:
+                        num_sols += v
+            return num_sols
+
         sign, value = x
 
         yes_range, no_range = get_ranges(sign, value)
@@ -210,7 +260,8 @@ def calculate_intervals(instructions: list[str]) -> list:
         intersected_yes_ranges = intersect(ranges, yes_range)
 
         for r, sols in intersected_yes_ranges.items():
-            ranges_to_merge[invert_yes_range(r, e)] = sols
+            target = invert_yes_range(r, e)
+            ranges_to_merge[target] = ranges_to_merge.get(target, 0) + sols
 
         ranges = merge_ranges(ranges_to_merge)
 
@@ -240,10 +291,7 @@ def algorithm():
     simplified = apply_simple_offsets(simplified)
     simplified = apply_offsets_with_sign_change(simplified)
 
-    # with Path("output.txt").open("w") as f:
-    #     for e in simplified:
-    #         f.write(f"{e}\n")
-    calculate_intervals(simplified)
+    return find_num_solutions(simplified, 2026)
 
 
 start_time = perf_counter()

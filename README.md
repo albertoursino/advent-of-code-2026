@@ -22,7 +22,7 @@ These times are for part 2 only.
 | 8 | [Word Pass](https://adventofcode.com/2026/day/8) | 0.492 ms | |
 | 9 | [Peaceful Parlor](https://adventofcode.com/2026/day/9) | 38.942 s | |
 | 10 | [Icy Expanse](https://adventofcode.com/2026/day/10) | 2.419 s | |
-| 11 | [Sprawling Warehouse](https://adventofcode.com/2026/day/11) | part 2 missing 🙁 | |
+| 11 | [Sprawling Warehouse](https://adventofcode.com/2026/day/11) | 36.813 ms | |
 | 12 | [Unfathomable Workshop](https://adventofcode.com/2026/day/12) | 0.492 s | |
 
 To reproduce a comparison, run `uv run benchmark.py 1` from the repository root, replacing `1` with the problem number; `rustc` must be available on `PATH`.
